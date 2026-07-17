@@ -1,5 +1,7 @@
 ## {{ UNRELEASED_VERSION }} - [{{ UNRELEASED_DATE }}]({{ UNRELEASED_LINK }})
 
+## v29613987988.60.1-build.b9775ec0016c9fe7200eb625cc9d98939312d376 - [July 17, 2026](git://github.com/lando/prepare-release-action.git)
+
 ## v28265616952.59.1-build.9de52ac595b2ab02826474a11c0ef63c296bb4d0 - [June 26, 2026](git://github.com/lando/prepare-release-action.git)
 
 ## v28048816538.58.1-build.da37d02ce8e3edb9ac97fac20c60899992896ba9 - [June 23, 2026](git://github.com/lando/prepare-release-action.git)
