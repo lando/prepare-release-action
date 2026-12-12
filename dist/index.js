@@ -32987,6 +32987,34 @@ module.exports = async (files = []) => {
 
 /***/ }),
 
+/***/ 1412:
+/***/ ((module, __unused_webpack_exports, __nccwpck_require__) => {
+
+"use strict";
+
+
+const fs = __nccwpck_require__(9896);
+const jsonfile = __nccwpck_require__(2064);
+
+module.exports = (file, version) => {
+  if (!fs.existsSync(file)) return;
+
+  const content = fs.readFileSync(file, 'utf8');
+  const lock = JSON.parse(content);
+  const root = lock.packages?.[''];
+  if (!root || root.version === version) return;
+
+  root.version = version;
+  jsonfile.writeFileSync(file, lock, {
+    spaces: content.match(/^[ \t]+(?=")/m)?.[0],
+    EOL: content.includes('\r\n') ? '\r\n' : '\n',
+    finalEOL: content.endsWith('\n'),
+  });
+};
+
+
+/***/ }),
+
 /***/ 2613:
 /***/ ((module) => {
 
@@ -34930,6 +34958,7 @@ const semverClean = __nccwpck_require__(1799);
 const semverValid = __nccwpck_require__(8780);
 const set = __nccwpck_require__(8203);
 const restoreCredentialFiles = __nccwpck_require__(267);
+const updateLockfileRoot = __nccwpck_require__(1412);
 
 const main = async () => {
   // start by getting the inputs
@@ -34960,7 +34989,8 @@ const main = async () => {
     // if version is dev then attempt to describe tag/version
     if (inputs.version === 'dev') inputs.version = getStdOut(`git describe --tags --always --abbrev=1 --match="${inputs.versionMatch}"`);
     // and that it is semantically valid
-    if (semverValid(semverClean(inputs.version)) === null) throw new Error(`Version ${inputs.version} must be semver valid!`);
+    const version = semverClean(inputs.version);
+    if (semverValid(version) === null) throw new Error(`Version ${inputs.version} must be semver valid!`);
     // and that we have a package.json
     if (!fs.existsSync(inputs.pjson)) throw new Error(`Could not detect a package.json in ${inputs.root}`);
 
@@ -35074,6 +35104,9 @@ const main = async () => {
     if (inputs.landoPlugin && !isLandoPlugin(jsonfile.readFileSync(inputs.pjson))) {
       throw new Error('Does not appear to be a valid Lando plugin! package.json must contain a lando key or the lando-plugin keyword');
     }
+
+    // bump only updates top-level versions, so include the npm lockfile root in its commit.
+    updateLockfileRoot(path.join(inputs.root, 'package-lock.json'), version);
 
     // bump version AND commit everything changed
     await exec.exec(`${binDir}/bump`, inputs.sync ? [inputs.version, '--commit', inputs.syncMessage, '--all'] : [inputs.version]);
