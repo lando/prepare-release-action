@@ -18,6 +18,7 @@ const semverClean = require('semver/functions/clean');
 const semverValid = require('semver/functions/valid');
 const set = require('lodash.set');
 const restoreCredentialFiles = require('./utils/restore-credentials');
+const updateLockfileRoot = require('./utils/update-lockfile-root');
 
 const main = async () => {
   // start by getting the inputs
@@ -48,7 +49,8 @@ const main = async () => {
     // if version is dev then attempt to describe tag/version
     if (inputs.version === 'dev') inputs.version = getStdOut(`git describe --tags --always --abbrev=1 --match="${inputs.versionMatch}"`);
     // and that it is semantically valid
-    if (semverValid(semverClean(inputs.version)) === null) throw new Error(`Version ${inputs.version} must be semver valid!`);
+    const version = semverClean(inputs.version);
+    if (semverValid(version) === null) throw new Error(`Version ${inputs.version} must be semver valid!`);
     // and that we have a package.json
     if (!fs.existsSync(inputs.pjson)) throw new Error(`Could not detect a package.json in ${inputs.root}`);
 
@@ -162,6 +164,9 @@ const main = async () => {
     if (inputs.landoPlugin && !isLandoPlugin(jsonfile.readFileSync(inputs.pjson))) {
       throw new Error('Does not appear to be a valid Lando plugin! package.json must contain a lando key or the lando-plugin keyword');
     }
+
+    // bump only updates top-level versions, so include the npm lockfile root in its commit.
+    updateLockfileRoot(path.join(inputs.root, 'package-lock.json'), version);
 
     // bump version AND commit everything changed
     await exec.exec(`${binDir}/bump`, inputs.sync ? [inputs.version, '--commit', inputs.syncMessage, '--all'] : [inputs.version]);
